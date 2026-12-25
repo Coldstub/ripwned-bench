@@ -1,0 +1,16 @@
+ripwned-bench — Coldstub bench, released 2026-12-25.
+
+The source in this tree was written on the bench unless a file header says
+otherwise. Third-party work is referenced, not redistributed:
+
+- loveletter/tools/etw_syscall_capture.py and etw_syscall_report.py
+  re-implement the ETW syscall-consumer session shape documented by EVENSTAR's
+  ETWSyscallConsumer v1.1 (GPL-3.0). The session layout and the MOF are
+  Microsoft's; the code here is the bench's own and carries no EVENSTAR source.
+
+- labs consume public Microsoft symbols and headers (WDK, PDBs from the
+  Microsoft symbol server) at build or analysis time; none are included.
+
+- System-call tables by j00ru (https://github.com/j00ru/windows-syscalls) and
+  hfiref0x (https://github.com/hfiref0x/SyscallTables) are cited as references
+  in README.md; no table data is copied here.

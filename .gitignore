@@ -1,0 +1,34 @@
+# build outputs (each lab rebuilds with its own build.bat)
+**/build/
+*.obj
+*.lib
+*.exp
+*.pdb
+*.ilk
+*.exe
+*.dll
+*.sys
+*.r2
+
+# generated asset: tools\retro_bg.py bakes res\girl.png from res\girl.jpg
+loveletter/res/girl.png
+
+# analyst state, never source
+__pycache__/
+*.pyc
+*.i64
+*.id0
+*.id1
+*.id2
+*.nam
+*.til
+*.dmp
+*.pcap
+*.pcapng
+*.pem
+*.key
+*.log
+*.vmx-pass
+
+# compiler logs from local builds
+build_log.txt

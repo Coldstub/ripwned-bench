@@ -1,0 +1,122 @@
+# RIPwned - https://t.me/ripwned
+# @imwfso
+# loveletter v3 C2 — Suricata ruleset (wire witness)
+#
+# Author      : @red-teaming-minimax (bench wire-witness pass)
+# Case ID     : LAB-LOVELETTER-V3-WIRE
+# Created     : 2026-12-15
+# Version     : v1 (no prior revision — this file is the first)
+# Target IDS  : Suricata 8.0.8 (keyword set verified against the 8.0.8 docs:
+#               ja4.hash / ja3.hash / tls.sni / http.method / http.uri /
+#               http.content_len / http.user_agent / http.start / threshold)
+#
+# TESTED-AGAINST CORPUS (a rule moves to rules/ only with this header):
+#   labs/loveletter/build/lab/upload_wire.pcap
+#     sha256 63d60bb095fcb65e4c64aba40583238af5f13277b327caa6b1736735955574d6
+#     113 client hellos, captured 2026-12-15T02:32Z via tools/tls_tap.py during
+#     a real upload run (build/upload_test.exe -> c2_server.py --https-port).
+#   labs/loveletter/build/lab/upload_http.jsonl
+#     sha256 559d88c0b99a57f0eaafb18d1c40425f1801ffb39e739dfb1c72ad2883a81d7c
+#     127 decrypted requests from the same run: 1 handshake, 1 register,
+#     84 polls, 41 upload POSTs (31 x 4130 B DATA, 9 x 546 B BEGIN/END,
+#     1 x 1058 B tail frame).
+#   labs/loveletter/build/lab/upload_wire.jsonl
+#     sha256 f9faf11bdee9fc2232493b485c44d9ac8efef0147fcdc8ce4fc61371c70894cd
+#     server-side event log of the same run (same requests, server view).
+#   Earlier beacon-only capture (no upload leg):
+#     build/lab/wire_v3.pcap  sha256 fe9002ca...d7c00c (11 client hellos)
+#     build/lab/wire_http.jsonl sha256 adc22d8f...1b272 (12 requests)
+#   Cross-check corpus: FoxIO-LLC/ja4 upstream latest.pcapng
+#     sha256 15973185fd81b88837fcbe396eb66f437d0a68a2b5ccfa1e5ed0c6b2a15bfa7c
+#     (canonical JA4 vector t13d1516h2_8daaf6152771_e5627efa2ab1 and the
+#      ja4.ja4s assertion t1206h2_c02f_3603f09c43ba; the SChannel-with-SNI
+#      flow in that capture reproduces this implant's production JA4 and JA3
+#      byte for byte — see wiki/techniques/loveletter-wire-witness.md).
+#   Replay harness : tools/rule_replay.py (evaluates every rule below against
+#                    the corpus above and prints FIRED / NOT FIRED per SID).
+#   Linted with the bench rule linter: 11 rules, 0 issues.
+#
+# DEPLOYMENT SUBSTITUTION (the engagement domain never enters the repo):
+#   The C2 domain is an engagement IOC. Substitute it at deploy time:
+#     sed -i "s/c2\.engagement-domain\.invalid/$C2_DOMAIN/g" loveletter_v3.rules
+#   Rules 4200001 and 4200005 are meaningless until that substitution is done;
+#   the TLS-fingerprint rules (4200002/4200003/4200004) work as-is.
+#
+# VANTAGE — which sensor sees which rule:
+#   tls   : passive network sensor, no TLS keys needed (SNI / JA4 / JA3 live
+#           in the clear ClientHello). This is the only vantage that works
+#           against the production channel, because the client pins the server
+#           key in the v3 handshake and ignores WebPKI.
+#   http  : needs the decrypted HTTP layer — the VPS-side nginx access log, a
+#           TLS-terminating middlebox, or a host with Schannel key logging
+#           enabled. Not available to a plain passive sensor.
+#
+# SIDs 4200001-4200010 are local to this case and deliberately outside the
+# Emerging Threats ranges.
+
+# --- 4200001: the engagement domain in the SNI. The one true IOC. -----------
+alert tls $HOME_NET any -> $EXTERNAL_NET 443 (msg:"LOVELLETTER v3 C2 TLS SNI matches engagement domain"; flow:established,to_server; tls.sni; content:"c2.engagement-domain.invalid"; nocase; sid:4200001; rev:1; classtype:trojan-activity; metadata:case LAB-LOVELETTER-V3-WIRE, vantage tls, deployment "substitute engagement domain";)
+
+# --- 4200002: WinHTTP/Schannel client JA4, production shape (SNI present). ---
+# Measured on the victim fingerprint: TLS1.2, SNI present, 19 ciphers,
+# 8 extensions, no ALPN. NOTE: this is a TLS *stack* fingerprint, not an
+# application fingerprint — every Schannel client on that OS build shares it
+# (the upstream corpus proves it: the AWS CLI on Windows has the identical
+# JA4 and JA3). Use it to pivot, not to alert alone.
+alert tls $HOME_NET any -> $EXTERNAL_NET 443 (msg:"LOVELLETTER v3 C2 JA4 WinHTTP Schannel client fingerprint (production shape)"; flow:established,to_server; ja4.hash; content:"t12d190800_d83cc789557e_7af1ed941c26"; requires:feature ja4; sid:4200002; rev:1; classtype:bad-unknown; metadata:case LAB-LOVELETTER-V3-WIRE, vantage tls, note "stack fingerprint shared with benign WinHTTP clients";)
+
+# --- 4200003: the same stack without SNI (lab / IP-literal target). ---------
+alert tls $HOME_NET any -> $EXTERNAL_NET any (msg:"LOVELLETTER v3 C2 JA4 WinHTTP Schannel client fingerprint without SNI (lab shape)"; flow:established,to_server; ja4.hash; content:"t12i190700_d83cc789557e_7af1ed941c26"; requires:feature ja4; sid:4200003; rev:1; classtype:bad-unknown; metadata:case LAB-LOVELETTER-V3-WIRE, vantage tls, note "lab capture shape, IP literal target";)
+
+# --- 4200004: JA3 for engines that predate the ja4 buffers. ---------------
+# Same stack, SNI present — JA3 is order sensitive and the SNI extension
+# shifts the digest, so the SNI-present value is the production one.
+alert tls $HOME_NET any -> $EXTERNAL_NET 443 (msg:"LOVELLETTER v3 C2 JA3 WinHTTP Schannel client fingerprint (SNI present)"; flow:established,to_server; ja3.hash; content:"a0e9f5d64349fb13191bc781f81f42e1"; requires:feature ja3; sid:4200004; rev:1; classtype:bad-unknown; metadata:case LAB-LOVELETTER-V3-WIRE, vantage tls, note "stack fingerprint shared with benign WinHTTP clients";)
+
+# --- 4200005: THE UPLOAD-LEG RULE. One TLS handshake per upload frame. -----
+# The v3 client opens a fresh connection per HTTP request (11 requests / 11
+# connections measured in the corpus). The upload leg is one POST per frame,
+# so an 8 MiB file is ~2053 TLS handshakes to one SNI inside a couple of
+# minutes. That burst is the upload leg's real signature and it needs no
+# TLS keys — a burst of >=20 handshakes with the same JA4 to one SNI in 60 s
+# is not what a browser or a Windows updater does.
+# Threshold is a placeholder: retune it against a week of benign traffic on
+# the target network before it goes live (AGENTS.md 12).
+alert tls $HOME_NET any -> $EXTERNAL_NET 443 (msg:"LOVELLETTER v3 C2 upload leg TLS handshake burst with identical JA4"; flow:established,to_server; ja4.hash; content:"t12d190800_d83cc789557e_7af1ed941c26"; threshold:type threshold, track by_src, count 20, seconds 60; requires:feature ja4; sid:4200005; rev:1; classtype:trojan-activity; metadata:case LAB-LOVELETTER-V3-WIRE, vantage tls, note "one TLS handshake per upload frame";)
+
+# --- 4200006: upload route, decrypted layer. --------------------------------
+# POST /api/v1/upload?session=<32 hex>. The session token is 16 bytes of
+# keying material rendered as hex by util::hex().
+alert http $HOME_NET any -> $EXTERNAL_NET any (msg:"LOVELLETTER v3 C2 upload leg POST /api/v1/upload with session token"; flow:established,to_server; http.method; content:"POST"; http.uri; content:"/api/v1/upload"; startswith; http.start; pcre:"/session=[0-9a-f]{32}/"; sid:4200006; rev:1; classtype:trojan-activity; metadata:case LAB-LOVELETTER-V3-WIRE, vantage http;)
+
+# --- 4200007: upload frame size, chunk = 4087 B (4130 B frame). -------------
+# Content-Length is the padded v3 frame size: 34-byte header + bucket.
+# 4087 B chunk -> body op|seq|chunk = 4092 B -> plaintext 4096 B -> bucket
+# 4096 -> 4130 B. Measured on the lab upload run (2026-12-15).
+alert http $HOME_NET any -> $EXTERNAL_NET any (msg:"LOVELLETTER v3 C2 upload leg uniform 4130-byte frame to /api/v1/upload"; flow:established,to_server; http.uri; content:"/api/v1/upload"; startswith; http.content_len; content:"4130"; bsize:4; sid:4200007; rev:1; classtype:trojan-activity; metadata:case LAB-LOVELETTER-V3-WIRE, vantage http, note "DATA frame, chunk 4087";)
+
+# --- 4200008: the small frames on the upload route. -------------------------
+# The v3 padded plaintext is u32le realLen | body, so the frame lands on a
+# bucket chosen from the body length: body 37-508 -> 546 B on the wire,
+# body 509-1020 -> 1058 B. The lab run carried 9 x 546 B and 1 x 1058 B on
+# this route: the 8 BEGIN/END frames, plus the single DATA frame of a file
+# small enough to fit the 512-byte bucket. Same route, same session token,
+# different length.
+alert http $HOME_NET any -> $EXTERNAL_NET any (msg:"LOVELLETTER v3 C2 upload leg small frame to /api/v1/upload"; flow:established,to_server; http.uri; content:"/api/v1/upload"; startswith; http.content_len; content:"546"; bsize:3; sid:4200008; rev:1; classtype:trojan-activity; metadata:case LAB-LOVELETTER-V3-WIRE, vantage http, note "BEGIN/END frames, and DATA frames of files under 504 bytes";)
+
+# --- 4200011: the 1024-bucket frame on the upload route. ---------------------
+# Body 509-1020 lands on the 1024-byte bucket: 1058 B on the wire. The lab
+# run carried one of these — the single DATA frame of the 908-byte creds
+# file. A file between 504 and 1020 bytes produces exactly this size.
+alert http $HOME_NET any -> $EXTERNAL_NET any (msg:"LOVELLETTER v3 C2 upload leg 1058-byte frame to /api/v1/upload"; flow:established,to_server; http.uri; content:"/api/v1/upload"; startswith; http.content_len; content:"1058"; bsize:4; sid:4200011; rev:1; classtype:trojan-activity; metadata:case LAB-LOVELETTER-V3-WIRE, vantage http, note "DATA frame of a file between 504 and 1020 bytes";)
+
+# --- 4200009: the user agent. Lab build only. ------------------------------
+# Config.h ships WindowsSync/1.0 (Windows NT 10.0; Win64; x64). That string
+# names the tool to one rule. The production build is expected to rotate it
+# to a ubiquitous Schannel UA, which kills this rule — see the chain page.
+alert http $HOME_NET any -> $EXTERNAL_NET any (msg:"LOVELLETTER v3 C2 WindowsSync user agent"; flow:established,to_server; http.user_agent; content:"WindowsSync/1.0"; nocase; sid:4200009; rev:1; classtype:trojan-activity; metadata:case LAB-LOVELETTER-V3-WIRE, vantage http, note "lab build UA, production build rotates it";)
+
+# --- 4200010: the beacon poll, decrypted layer. ----------------------------
+# GET /api/v1/tasks?session=<32 hex> — the polling shape a decoy API would
+# not have: one new TLS connection per poll, uniform 546-byte responses.
+alert http $HOME_NET any -> $EXTERNAL_NET any (msg:"LOVELLETTER v3 C2 beacon poll GET /api/v1/tasks with session token"; flow:established,to_server; http.method; content:"GET"; http.uri; content:"/api/v1/tasks"; startswith; http.start; pcre:"/session=[0-9a-f]{32}/"; sid:4200010; rev:1; classtype:trojan-activity; metadata:case LAB-LOVELETTER-V3-WIRE, vantage http;)

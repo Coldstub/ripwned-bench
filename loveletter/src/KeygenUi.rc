@@ -1,0 +1,14 @@
+// RIPwned - https://t.me/ripwned
+// @imwfso
+// loveletter - keygen UI resources (numeric ids, no windows.h needed by rc.exe)
+// Run from the lab root:  rc /nologo /fo build\KeygenUi.res src\KeygenUi.rc
+// Link with /MANIFEST:NO so the common-controls v6 theme never enters the exe
+// (classic Win98 controls). Ids must match KeygenUi.cpp (kIdIcon / kIdGirl).
+//
+// girl.png is the BAKED asset: 216-colour (6x6x6) ordered-dithered, already
+// scaled to the picture band of the 480x360 window, so the runtime blits it
+// 1:1 with no resampling. Regenerate with:
+//     python tools\retro_bg.py --width 474 --height 250 --gamma 1.35 --focus-y 0.55 --out res\girl.png
+
+1   ICON   "res/app.ico"      // window / taskbar icon (tools/make_icon.py)
+101 RCDATA "res/girl.png"     // 474x250 dithered picture band (KeygenUi.cpp)
