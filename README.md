@@ -3,7 +3,7 @@
 > **RIPwned - https://t.me/ripwned**
 > **@imwfso**
 
-**Public edition — the neutered cut.** This repository is the public face of the Coldstub bench: the write-ups, the measurement tools and the shells. The working core — the syscall bypass ladder, the manual-map injector engine, the C2 channel implementation and the payload modules — is in the **subscriber edition**, sent to RIPwned subscribers as a password-protected archive.
+**Public edition — the neutered cut.** This repository is the public face of the RIPwned bench: the write-ups, the measurement tools and the shells. The working core — the syscall bypass ladder, the manual-map injector engine, the C2 channel implementation and the payload modules — is in the **subscriber edition**, sent to RIPwned subscribers as a password-protected archive; the six payload modules themselves (`Keylogger`, `Creds`, `Grabber`, `Loader`, `Persistence`, `Screencap`) ship there as reference editions, and their full implementations stay with the RIPwned bench teams.
 
 **Full source: subscribe at https://t.me/ripwned.**
 
@@ -19,11 +19,12 @@ Released Christmas 2-25. Dedicated to the RIPwned subscribers.
 | `dll-proxy/` | DLL proxy candidate hunter and the side-loading DFIR checklist | runs (Python 3) |
 | `wiki/` | eight technique write-ups: the loveletter anti-detection architecture, syscall resolution, sleep masking, call-stack spoofing, the injector, r0ce, the build chain log | read |
 
-## Subscriber edition (complete source)
+## Subscriber edition
 
 | Lab | Gated in the public edition |
 |---|---|
-| `loveletter/src` | `SyscallKit` (direct / indirect syscall resolution), `Bypass`, `Stomp`, `Spoof` + `SpoofAsm` (call-stack spoofing), `Sprinter` (sleep masking), `V3Crypto` / `Gcm` / `C2` / `Http` / `Upload` (the v3 ECDH channel), `Keylogger`, `Creds`, `Grabber`, `Loader`, `MftSnap`, `TensorLoader`, `Persistence`, `Screencap`, the full `Main` with the payload branch and its flags |
+| `loveletter/src` | `SyscallKit` (direct / indirect syscall resolution), `Bypass`, `Stomp`, `Spoof` + `SpoofAsm` (call-stack spoofing), `Sprinter` (sleep masking), `V3Crypto` / `Gcm` / `C2` / `Http` / `Upload` (the v3 ECDH channel), `MftSnap`, `TensorLoader`, the full `Main` with the payload branch and its flags |
+| `loveletter/src` (reference editions) | `Keylogger`, `Creds`, `Grabber`, `Loader`, `Persistence`, `Screencap` — the mechanism in textbook form, reduced on purpose. The full payload modules are RIPwned bench-internal and are not distributed |
 | `loveletter/tools` | `c2_server.py` (the team server), the v3 channel tests and crypto ports, the upload / screenshot shapers, the bypass test harnesses, the tensor encoder, the TLS taps |
 | `loveletter/deploy` | the hardened server deploy set (nginx front, systemd unit, decoy site, smoke test, VM checklists) |
 | `injector/src` | `Cs2Injector` engine (`Injector`, `Driver`, `Interface`, `SyscallKit` backend), `Payload`, `InternalEsp`, `D3dTarget`, `SyscallTest` |

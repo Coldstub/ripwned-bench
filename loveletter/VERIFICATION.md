@@ -3,6 +3,8 @@
 > **RIPwned - https://t.me/ripwned**
 > **@imwfso**
 
+> **Payload modules:** `Keylogger`, `Creds`, `Grabber`, `Loader`, `Persistence` and `Screencap` are not in this tree. The subscriber edition carries them as reference editions (the mechanism in textbook form, reduced on purpose); the full implementations are RIPwned bench-internal. Steps below that exercise them refer to the bench builds.
+
 **Features under test:** percent jitter (server-tunable callback band) and the
 Sprinter-style sleep mask driven by the cadence draw.
 **Build tag:** `loveletter-v0.6.1-v3chan` (source tree at the commit that ships
