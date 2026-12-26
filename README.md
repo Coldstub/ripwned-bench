@@ -37,7 +37,7 @@ Every file in both editions carries the watermark `RIPwned - https://t.me/ripwne
 - **injector** — `injector\build.bat` → `build\EdrSim.dll`.
 - **r0ce** — `r0ce\src\driver\build.bat` (Visual Studio 2026 + WDK 10.0.28000.0, test-signing VM only). `r0ce\tools\deploy\sign-and-load.ps1 -Thumb <sha1>` signs and loads it.
 - **dll-proxy** — `python dll-proxy\proxy_hunt.py`.
-- Python self-tests: `loveletter\tools\ja4_calc.py --self-test`, `gen_gcm_vectors.py --check`.
+- Python self-tests: `loveletter\tools\ja4_calc.py --self-test`, `gen_gcm_vectors.py --check`, `syscall_table_dump.py --self-test`.
 
 ## What both editions leave out
 
@@ -47,6 +47,7 @@ Engagement infrastructure, per-engagement keys and domains, lab hostnames, addre
 
 - Windows System Call Tables (NT → 11, x86/x64): https://github.com/j00ru/windows-syscalls — static ground truth for checking syscall resolution.
 - Windows NT Syscall tables: https://github.com/hfiref0x/SyscallTables.
+- Both published sets are keyed by release name, not build; numbers move inside a release as syscalls are added. `loveletter\tools\syscall_table_dump.py` dumps the table of the ntdll build in hand: `syscall_table_dump.py C:\Windows\System32\ntdll.dll -o table.csv`.
 - `loveletter/tools/etw_syscall_capture.py` is a re-implementation of the GPL-3.0 ETWSyscallConsumer sample (see `NOTICE`).
 
 ## License
