@@ -63,7 +63,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Optional
 
-TOOL_VERSION = "1.0.0"
+TOOL_VERSION = "1.0.1"
 
 EXIT_OK = 0
 EXIT_INPUT = 1
@@ -506,9 +506,18 @@ def self_test() -> int:
     return EXIT_VALIDATION if failed else EXIT_OK
 
 
+class CliParser(argparse.ArgumentParser):
+    """argparse that reports a wrong command line as bad input (exit 1), not as its own exit 2."""
+
+    def error(self, message: str) -> None:
+        self.print_usage(sys.stderr)
+        print(f"{self.prog}: error: {message}", file=sys.stderr)
+        sys.exit(EXIT_INPUT)
+
+
 def parse_args(argv: Optional[list[str]]) -> argparse.Namespace:
     """Command line."""
-    parser = argparse.ArgumentParser(
+    parser = CliParser(
         prog="syscall_table_dump.py",
         description="Static x64 syscall-number table dumper for a Windows ntdll image.")
     parser.add_argument("image", nargs="?", type=Path, help="ntdll.dll (PE32+, AMD64)")
