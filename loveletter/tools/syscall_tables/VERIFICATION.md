@@ -9,7 +9,7 @@ was captured by the author on 2026-12-26 on two machines (host Windows 10 19045,
 proof. A second engineer who runs §1–§6 on either machine and fills §7 upgrades the two parked
 tables in this directory from `unverified` to `verified` (edit `README.md`).
 
-Revision 2026-12-26 (second cut): corrected after an independent review run of §1–§6 on the host —
+Revision 2026-12-26 (third cut: host_build line, the twenty changed names, the 0x168770 read; earlier: second cut: corrected after an independent review run of §1–§6 on the host —
 §1.3 reads the fixed-file-info version the tool reports, §4.1/§4.3 expected blocks are the full
 32-byte reads, §4.4's expected line is the VM run, figure 1's caption names the export at +0x20
 (`NtQueryEvent`), figure 6's legend carries the VM image's own numbers, and the shared-page address
@@ -119,13 +119,17 @@ it as `figures\fig5_vm_session.txt` (the ssh address is masked).
   # sha256: 7506e16aad8457c41b51983d98eb7fedf58b3f9a0cf006bc4702d83637adf0e6
   # pe_timestamp_utc: 1998-11-02T06:09:52+00:00
   # file_version: 10.0.26100.10248
-  # host_build: 10.0.26100.10251
+  # host_build: 10.0.26100
   # tool: syscall_table_dump.py 1.0.1
   # python: 3.12.8
   # generated_utc: 2026-12-26T03:42:06+00:00
   # counts: nt=495, zw=490, stub=978, shared=2, order=0, function=5, forwarder=0
   # self_check: ok
   ```
+
+  `host_build` is the running system's version as the tool formats it, `major.minor.build`:
+  the VM's `ver` prints `10.0.26100.10251`, this line reads `10.0.26100`. `generated_utc` is
+  the run's time. Every other line must match yours.
 
   `sha256` equals the `certutil` value from §1.4; `self_check: ok`. **Screenshot.**
 
@@ -230,14 +234,16 @@ function Read-Hex([string]$Path, [long]$Offset, [int]$Count) {
 
 - **4.4** The same check on the VM image (file offset = RVA). In a PowerShell console on the VM
   (Start, `powershell`), define `Read-Hex` as above, then
-  `Read-Hex C:\Windows\System32\ntdll.dll 0x168750 32` (author's run on the VM, 2026-12-26):
+  `Read-Hex C:\Windows\System32\ntdll.dll 0x168750 32` and
+  `Read-Hex C:\Windows\System32\ntdll.dll 0x168770 32` (author's run on the VM, 2026-12-26):
 
   ```
   168750: 4c 8b d1 b8 1c 01 00 00 f6 04 25 08 03 fe 7f 01 75 03 0f 05 c3 cd 2e c3 0f 1f 84 00 00 00 00 00
+  168770: 4c 8b d1 b8 1d 01 00 00 f6 04 25 08 03 fe 7f 01 75 03 0f 05 c3 cd 2e c3 0f 1f 84 00 00 00 00 00
   ```
 
-  `1c 01 00 00` = 0x11c = 284 — the row in §3.4. The next slot, `0x168770`, starts
-  `4c 8b d1 b8 1d 01 00 00`: `NtMapCMFModule`, SSN 0x11d — figure 6 shows why that slot matters.
+  `1c 01 00 00` = 0x11c = 284 — the row in §3.4. The next slot, `0x168770`, reads
+  `1d 01 00 00` = 0x11d: `NtMapCMFModule` — figure 6 shows why that slot matters.
   **Screenshot.**
 
 ## 5. Cross-checks
@@ -281,11 +287,28 @@ function Read-Hex([string]$Path, [long]$Offset, [int]$Count) {
       NtMapCMFModule: 0x11d -> 0x11c
       NtMapUserPhysicalPages: 0x11e -> 0x11d
       NtMapViewOfSectionEx: 0x11f -> 0x11e
+      NtModifyBootEntry: 0x120 -> 0x11f
+      NtModifyDriverEntry: 0x121 -> 0x120
+      NtNotifyChangeDirectoryFile: 0x122 -> 0x121
+      NtNotifyChangeDirectoryFileEx: 0x123 -> 0x122
+      NtNotifyChangeKey: 0x124 -> 0x123
+      NtNotifyChangeMultipleKeys: 0x125 -> 0x124
+      NtNotifyChangeSession: 0x126 -> 0x125
+      NtOpenCpuPartition: 0x127 -> 0x126
+      NtOpenEnlistment: 0x128 -> 0x127
+      NtOpenEventPair: 0x129 -> 0x128
+      NtOpenIoCompletion: 0x12a -> 0x129
+      NtOpenJobObject: 0x12b -> 0x12a
+      NtOpenKeyEx: 0x12c -> 0x12b
+      NtOpenKeyTransacted: 0x12d -> 0x12c
+      NtOpenKeyTransactedEx: 0x12e -> 0x12d
+      NtOpenKeyedEvent: 0x12f -> 0x12e
+      NtOpenMutant: 0x130 -> 0x12f
   ```
 
   `$LASTEXITCODE` → `3`. That exit code is the expected outcome: the published column predates
   build 26100.10248, which inserted `NtManageWobTicket` at 0x11c and pushed the 205 names behind it
-  by one. `changed: 0` on a 26100.10248 image would mean the wrong column or the wrong image.
+  by one; the report lists the first twenty of them in name order. `changed: 0` on a 26100.10248 image would mean the wrong column or the wrong image.
   **Screenshot.** Figure 6 lays the two tables side by side.
 
 ![Figure 6 — release table vs build: the NtManageWobTicket insertion](figures/fig6.png)
