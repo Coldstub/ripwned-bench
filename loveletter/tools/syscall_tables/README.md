@@ -38,4 +38,4 @@ to `C:\tools`, extract with `tar -xf`, run `py\python.exe syscall_table_dump.py 
 - `NtQuerySystemTime` / `ZwQuerySystemTime` are a `jmp` to a `KUSER_SHARED_DATA` read and never
   transition; their number (`0x5a` on both images) comes from address order and is labelled `shared`.
 
-The dumper, not these files, ships in the subscriber and public editions.
+The dumper and this directory ship in the subscriber and public editions; there the tables carry two watermark comment lines first, which the dumper skips.
