@@ -224,8 +224,8 @@ function Read-Hex([string]$Path, [long]$Offset, [int]$Count) {
   ```
 
   `mov rax, [7FFE0014h]` reads `KUSER_SHARED_DATA.SystemTime` (7FFE0000h + 0x14); there is no
-  `syscall` and no `int 2Eh`. That is the `shared` source label (two rows on each image). The 16
-  bytes after the `jmp` are hotpatch padding, and the next stub starts at +0x10:
+  `syscall` and no `int 2Eh`. That is the `shared` source label (two rows on each image). The 11
+  bytes after the `jmp` are a prefixed multi-byte NOP, and the next stub starts at +0x10:
   `4c 8b d1 b8 5b 00 00 00` is `NtWaitForMultipleObjects`, SSN 0x5b — its number belongs to that
   export, so a decoder that skips the `jmp` reports the wrong number. **Screenshot.** Figure 3
   annotates both locations.
