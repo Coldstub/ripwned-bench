@@ -1,0 +1,51 @@
+# RIPwned - https://t.me/ripwned
+# @imwfso
+$ scp syscall_table_dump.py <vm-user>@<vm>:C:/tools/
+scp exit=0
+
+$ ssh <vm-user>@<vm> "cd /d C:\tools && ver && py\python.exe --version && py\python.exe syscall_table_dump.py --self-test && echo SELFTEST_EXIT_0 && py\python.exe syscall_table_dump.py C:\Windows\System32\ntdll.dll -o vm_recheck.csv --compare vm_ntdll.csv && echo COMPARE_EXIT_0"
+
+Microsoft Windows [Version 10.0.26100.10251]
+Python 3.12.8
+self-test: 14/14 passed
+SELFTEST_EXIT_0 
+compare: ntdll.dll vs vm_ntdll.csv (490 / 490 names)
+  only in ntdll.dll: 0 
+  only in vm_ntdll.csv: 0 
+  changed: 0
+COMPARE_EXIT_0
+ssh exit=0
+
+$ ssh <vm-user>@<vm> "findstr /b \"#\" C:\tools\vm_recheck.csv"
+# image: ntdll.dll
+# size: 2575072
+# sha256: 7506e16aad8457c41b51983d98eb7fedf58b3f9a0cf006bc4702d83637adf0e6
+# pe_timestamp_utc: 1998-11-02T06:09:52+00:00
+# file_version: 10.0.26100.10248
+# host_build: 10.0.26100
+# tool: syscall_table_dump.py 1.0.1
+# python: 3.12.8
+# generated_utc: 2026-12-26T03:42:39+00:00
+# counts: nt=495, zw=490, stub=978, shared=2, order=0, function=5, forwarder=0
+# self_check: ok
+
+$ ssh <vm-user>@<vm> "findstr /b \"NtManage\" C:\tools\vm_recheck.csv"
+NtManageHotPatch,282,0x011a,0x168710,stub,4c8bd1b81a010000f604250803fe7f0175030f05c3cd2ec3
+NtManagePartition,283,0x011b,0x168730,stub,4c8bd1b81b010000f604250803fe7f0175030f05c3cd2ec3
+NtManageWobTicket,284,0x011c,0x168750,stub,4c8bd1b81c010000f604250803fe7f0175030f05c3cd2ec3
+
+$ ssh <vm-user>@<vm> "certutil -hashfile C:\Windows\System32\ntdll.dll SHA256"
+SHA256 hash of C:\Windows\System32\ntdll.dll:
+7506e16aad8457c41b51983d98eb7fedf58b3f9a0cf006bc4702d83637adf0e6
+CertUtil: -hashfile command completed successfully.
+
+$ ssh <vm-user>@<vm> "cd /d C:\tools && py\python.exe syscall_table_dump.py C:\Windows\SysWOW64\ntdll.dll || echo WOW64_EXIT_NONZERO"
+ERROR ntdll.dll: not an AMD64 image (machine=0x14c); x64 ntdll only
+WOW64_EXIT_NONZERO
+
+$ ssh <vm-user>@<vm> "cd /d C:\tools && py\python.exe syscall_table_dump.py"
+usage: syscall_table_dump.py [-h] [-o OUTPUT] [--json] [--all]
+                             [--compare COMPARE] [--ntcsv NTCSV]
+                             [--column COLUMN] [--self-test] [-v]
+                             [image]
+syscall_table_dump.py: error: an image is required (or --self-test)

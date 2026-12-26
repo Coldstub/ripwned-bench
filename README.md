@@ -13,7 +13,7 @@ Released Christmas 2-25. Dedicated to the RIPwned subscribers.
 
 | Path | What you get | State |
 |---|---|---|
-| `loveletter/` | the keygen window (`KeygenUi`), the version stamp, the analysis tools (ETW syscall capture and report, JA4 calculator, AES-GCM vector generation and API probes, MFT and PEB probes), the Suricata rules for the v3 channel, the verification manual | builds. `[No]` answers with a notice — the payload branch is gated |
+| `loveletter/` | the keygen window (`KeygenUi`), the version stamp, the analysis tools (ETW syscall capture and report, JA4 calculator, AES-GCM vector generation and API probes, MFT and PEB probes), the Suricata rules for the v3 channel, the verification manual, the syscall-number table dumper with its hand verification checklist (`tools/syscall_tables/`) | builds. `[No]` answers with a notice — the payload branch is gated |
 | `injector/` | `EdrSim.dll` — the miniature EDR bench sensor (inline hooks, thread-slot table, call-stack checks) and its provenance notes | builds |
 | `r0ce/` | the ring-0 lab slice: WDM driver skeleton, offsets guard, PING IOCTL, WHV/NPT probes, bench notes, deploy script | builds (VS 2026 + WDK 10.0.28000.0) |
 | `dll-proxy/` | DLL proxy candidate hunter and the side-loading DFIR checklist | runs (Python 3) |
@@ -47,7 +47,7 @@ Engagement infrastructure, per-engagement keys and domains, lab hostnames, addre
 
 - Windows System Call Tables (NT → 11, x86/x64): https://github.com/j00ru/windows-syscalls — static ground truth for checking syscall resolution.
 - Windows NT Syscall tables: https://github.com/hfiref0x/SyscallTables.
-- Both published sets are keyed by release name, not build; numbers move inside a release as syscalls are added. `loveletter\tools\syscall_table_dump.py` dumps the table of the ntdll build in hand: `syscall_table_dump.py C:\Windows\System32\ntdll.dll -o table.csv`.
+- Both published sets are keyed by release name, not build; numbers move inside a release as syscalls are added. `loveletter\tools\syscall_table_dump.py` dumps the table of the ntdll build in hand: `syscall_table_dump.py C:\Windows\System32\ntdll.dll -o table.csv`. `tools/syscall_tables/VERIFICATION.md` is its hand verification checklist: the commands, the expected output captured on two builds, and six annotated figures, so a reader can confirm a table number against the file bytes without the tool.
 - `loveletter/tools/etw_syscall_capture.py` is a re-implementation of the GPL-3.0 ETWSyscallConsumer sample (see `NOTICE`).
 
 ## License
